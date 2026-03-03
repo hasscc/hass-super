@@ -1,5 +1,4 @@
 #! /bin/sh
 
-if [ "$SYNOLOGY" = "true" ]; then
-    systemctl enable post-init
-fi
+# Always enable the post-init systemd service for reliable startup
+systemctl enable post-init

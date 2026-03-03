@@ -2,7 +2,5 @@
 
 set -ex
 
-if [ $(cat /etc/timezone) = "Asia/Shanghai" ]; then
-  cat /opt/docker.ustc > /etc/apt/sources.list.d/docker.list
-  apt-get -qq update >/dev/null 2>&1
-fi
+# No mirror swapping needed - using official Docker APT source
+exit 0

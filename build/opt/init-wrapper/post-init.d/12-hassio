@@ -4,6 +4,7 @@ set -x
 
 case $(uname -m) in
     "aarch64" | "arm64") export MACHINE=${MACHINE:=qemuarm-64} ;;
+    "x86_64") export MACHINE=${MACHINE:=generic-x86-64} ;;
     "armv6l" | "armv7l") export MACHINE=${MACHINE:=qemuarm} ;;
 esac
 
@@ -14,26 +15,15 @@ env >> /tmp/hassio.log
 
 echo "DATA_SHARE=${DATA_SHARE:=/var/lib/homeassistant}"
 mount --make-shared "$DATA_SHARE" >> /tmp/hassio.log 2>&1
-if [ -f "$DATA_SHARE/updater.json" ]; then
-  sed -i 's|ghcr\.io/|ghcr.nju.edu.cn/|g' "$DATA_SHARE/updater.json"
-  sed -i 's|/home-assistant/\(.*-hassio-supervisor\)|/hasscc/\1|g' "$DATA_SHARE/updater.json"
-fi
-if [ -f "$DATA_SHARE/config.json" ]; then
-  sed -i 's|ghcr\.io/home-assistant|ghcr.nju.edu.cn/hasscc|g' "$DATA_SHARE/config.json"
-fi
 
-deb="/opt/hassio.deb"
-if [ $(cat /etc/timezone) = "Asia/Shanghai" ]; then
-    deb="/opt/hasscn.deb"
-fi
-DEBIAN_FRONTEND=noninteractive MACHINE=${MACHINE} dpkg --force-confdef --force-confold -i $deb
+DEBIAN_FRONTEND=noninteractive MACHINE=${MACHINE} dpkg --force-confdef --force-confold -i /opt/hassio.deb
 
 CHECK_TIMES=1
 while [ "$CHECK_TIMES" -le "10" ]; do
   sleep 10
   status=$(docker inspect -f '{{.State.Running}}' homeassistant 2>/dev/null)
   if [ "$status" = "true" ]; then
-    date "+%Y-%m-%d %H:%M:%S hass-supper is ok." >> /tmp/hassio.log
+    date "+%Y-%m-%d %H:%M:%S hass-super is ok." >> /tmp/hassio.log
     exit 0
   fi
   ha core start --no-progress --log-level debug >> /tmp/hassio.log 2>&1

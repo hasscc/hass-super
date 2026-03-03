@@ -23,16 +23,14 @@ wget
 
 
 DOWNLOAD_URL="https://download.docker.com"
-DOCKER_CHINA="https://mirrors.ustc.edu.cn/docker-ce"
+OS_AGENT_VERSION="1.8.1"
 
 install -m 0755 -d /etc/apt/keyrings
 wget --tries=3 -O /etc/apt/keyrings/docker.asc "$DOWNLOAD_URL/linux/debian/gpg"
-wget --tries=3 -O /etc/apt/keyrings/dockcn.asc "$DOCKER_CHINA/linux/debian/gpg"
-chmod a+r /etc/apt/keyrings/docker*
+chmod a+r /etc/apt/keyrings/docker.asc
 
 arch=$(dpkg --print-architecture)
 echo "deb [arch=$arch signed-by=/etc/apt/keyrings/docker.asc] $DOWNLOAD_URL/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list
-echo "deb [arch=$arch signed-by=/etc/apt/keyrings/dockcn.asc] $DOCKER_CHINA/linux/debian bookworm stable" > /opt/docker.ustc
 apt-get -qq update >/dev/null
 apt-get -y -qq install docker-ce-cli containerd.io docker-compose-plugin docker-ce-rootless-extras docker-buildx-plugin >/dev/null
 apt-get -y -qq install iptables libip6tc2 libnetfilter-conntrack3 libnfnetlink0 libnftnl11 netbase >/dev/null
@@ -40,9 +38,10 @@ wget --tries=3 -O /opt/docker.deb "$DOWNLOAD_URL/linux/debian/dists/bookworm/poo
 
 ARCH=$(uname -m)
 case ${ARCH} in
+    "aarch64") ARCH="aarch64" ;;
+    "x86_64") ARCH="x86_64" ;;
     "armv7l" | "armhf") ARCH="armv7" ;;
     "armv6l") ARCH="armv6" ;;
 esac
-wget --tries=3 -O /opt/os-agent.deb "https://github.com/home-assistant/os-agent/releases/download/1.7.2/os-agent_1.7.2_linux_$ARCH.deb"
+wget --tries=3 -O /opt/os-agent.deb "https://github.com/home-assistant/os-agent/releases/download/${OS_AGENT_VERSION}/os-agent_${OS_AGENT_VERSION}_linux_${ARCH}.deb"
 wget --tries=3 -O /opt/hassio.deb "https://github.com/home-assistant/supervised-installer/releases/latest/download/homeassistant-supervised.deb"
-wget --tries=3 -O /opt/hasscn.deb "https://github.com/hasscc/supervised-installer/releases/latest/download/homeassistant-supervised.deb"

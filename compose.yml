@@ -1,21 +1,25 @@
 services:
   hass-super:
     container_name: hass-super
-    image: ghcr.nju.edu.cn/hasscc/hass-super
+    build: .
     restart: unless-stopped
     volumes:
-      - .:/var/lib/homeassistant:shared
+      - ./data:/var/lib/homeassistant:shared
       - /run/dbus:/run/dbus:ro
       - docker_lib:/var/lib/docker
     environment:
-      - DEFAULT_TZ=Asia/Shanghai
+      - DEFAULT_TZ=${TZ:-Etc/UTC}
     devices:
       - /dev/net/tun
     hostname: hassio
     privileged: true
     network_mode: host
     healthcheck:
-      test: [CMD-SHELL, curl -I localhost:8123 || exit 1]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8123 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 300s
 
 volumes:
   docker_lib:

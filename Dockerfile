@@ -6,7 +6,6 @@ ENV container=docker \
 COPY build /tmp/build
 RUN run-parts --report --exit-on-error /tmp/build/scripts && rm -rfv /tmp/build
 
-EXPOSE 22
 VOLUME ["/var/lib/homeassistant", "/var/lib/docker"]
 WORKDIR /root
 

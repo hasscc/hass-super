@@ -1,67 +1,80 @@
-# Home Assistant Supervised in Docker
+# Home Assistant Supervised on Synology NAS
 
-> 通过Docker安装[Home Assistant Supervised](https://github.com/hasscc/supervised-installer) (HassIO)，并对国内网络环境进行优化
+Run a full [Home Assistant Supervised](https://github.com/home-assistant/supervised-installer) installation inside Docker on your Synology NAS. This gives you the complete Home Assistant experience including Add-ons, automatic updates, and backups.
 
-| 　　　 | HAOS | Supervised | Container | Core |
-|:-----:|:----:|:----------:|:---------:|:----:|
-| 自动化 |  ✅  |     ✅     |     ✅    |  ✅  |
-| 仪表盘 |  ✅  |     ✅     |     ✅    |  ✅  |
-| 集　成 |  ✅  |     ✅     |     ✅    |  ✅  |
-| 加载项 |  ✅  |     ✅     |     ❌    |  ❌  |
-| 升　级 |  ✅  |     ✅     |     ❌    |  ❌  |
-| 备　份 |  ✅  |     ✅     |     ✅    |  ✅  |
+|             | HAOS | Supervised | Container | Core |
+|:-----------:|:----:|:----------:|:---------:|:----:|
+| Automations |  Y   |     Y      |     Y     |  Y   |
+| Dashboards  |  Y   |     Y      |     Y     |  Y   |
+| Integrations|  Y   |     Y      |     Y     |  Y   |
+| Add-ons     |  Y   |     Y      |     N     |  N   |
+| Updates     |  Y   |     Y      |     N     |  N   |
+| Backups     |  Y   |     Y      |     Y     |  Y   |
 
+### Prerequisites
 
-### Compose 安装
+- Synology NAS with Docker support (DSM 7+)
+- SSH access to your NAS
+- `docker` and `docker compose` available
+
+### Quick Start (Docker Compose)
 
 ```bash
-HASSIO=/opt/hassio
-mkdir -p $HASSIO
-cd $HASSIO
-wget https://ghrp2.hacs.vip/raw/hasscc/hass-super/main/compose.yml
+# Clone this repo or copy the files to your NAS
+cd /volume1/docker/hass-super
+mkdir -p data
+
+# Set your timezone (optional, defaults to UTC)
+export TZ=America/New_York
+
+# Build and start
 docker compose up -d
 ```
 
-> `/opt/hassio`用于存储HassIO数据(以前是`/usr/share/hassio`)，包括HA配置及Add-ons配置等，可更改为其他路径
-> 
-> `compose.yml`中的`docker_lib`用于存储HassIO容器及镜像等数据，会占用较大的空间，且对存储驱动有特殊要求，不要挂载到本地目录
-> 
-> 仅当`DEFAULT_TZ=Asia/Shanghai`时才会对国内网络环境进行优化
+The `data/` directory stores all Home Assistant configuration, add-ons, and backups. The `docker_lib` named volume stores the inner Docker engine's images and containers (uses significant space; do not bind-mount this to a local directory due to storage driver requirements).
 
-
-### 命令安装
+### Manual Docker Run
 
 ```bash
-# 新建用于存储容器及镜像等数据的卷，对存储驱动有特殊要求，因此不能挂载到本地目录
 docker volume create hass_super_docker
 
-# 运行容器
 docker run -d \
   --name hass-super \
-  -v /opt/hassio:/var/lib/homeassistant:shared \
+  -v /volume1/docker/hass-super/data:/var/lib/homeassistant:shared \
   -v /run/dbus:/run/dbus:ro \
   -v hass_super_docker:/var/lib/docker \
-  -e DEFAULT_TZ=Asia/Shanghai \
+  -e DEFAULT_TZ=America/New_York \
   --device /dev/net/tun \
   --restart unless-stopped \
   --network host \
   --hostname hassio \
   --privileged \
-  ghcr.nju.edu.cn/hasscc/hass-super
+  hass-super
 ```
 
-> 首次安装时，需要较长时间安装环境及拉取镜像，请耐心等待
-> 
-> 通过`http://192.168.xx.xx:4357`可以查看系统状态
-> 
-> 通过`http://192.168.xx.xx:8123`进入Home Assistant
+### First Boot
 
+The first start takes several minutes while it installs Docker CE, OS-Agent, and pulls the Home Assistant Supervisor and Core images. Be patient.
 
-### 问题排查
+- Supervisor status: `http://<NAS_IP>:4357`
+- Home Assistant UI: `http://<NAS_IP>:8123`
 
-> 如果提示无网络连接`no host internet connection`，请尝试在[网络配置](https://my.home-assistant.io/redirect/network/)中禁用IPv6
-> 
-> 如果安装后超过10分钟仍然无法进入Home Assistant，请尝试执行以下命令查看日志
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DEFAULT_TZ` | `Etc/UTC` | Container timezone |
+| `DEFAULT_LANG` | (system) | Locale (e.g. `en_US.UTF-8`) |
+| `MACHINE` | (auto-detected) | HA machine type override |
+| `APT_LINE` | `keep` | Custom Debian APT mirror URL |
+| `APT_HTTP_PROXY` | (none) | APT HTTP proxy |
+| `DOCKER_STORAGE_DRIVER` | (default) | Docker storage driver |
+
+### Troubleshooting
+
+If you see "no host internet connection", try disabling IPv6 in HA's [network settings](https://my.home-assistant.io/redirect/network/).
+
+If Home Assistant is not reachable after 10+ minutes, check the logs:
 
 ```bash
 docker exec -it hass-super tail -f /tmp/hassio.log -n 500
@@ -69,9 +82,8 @@ docker exec -it hass-super journalctl -f -u docker -n 100
 docker exec -it hass-super journalctl -f -u hassio-supervisor -n 200
 docker exec -it hass-super docker logs -f hassio_supervisor
 docker exec -it hass-super ha core info
-docker exec -it hass-super ha core start
 ```
 
+### License
 
-### 鸣谢
-- [NJU Mirror](https://doc.nju.edu.cn/books/e1654/page/ghcr)
+Apache License 2.0
